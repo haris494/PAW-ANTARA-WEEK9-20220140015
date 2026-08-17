@@ -1,91 +1,289 @@
-# Todo API (Express + Sequelize + PostgreSQL)
+# Todo API (Express + Sequelize + MySQL)
 
-Struktur MVC simple, auth pake session (bukan JWT), buat login & CRUD todo.
+Project ini merupakan REST API sederhana untuk mengelola data **Todo** menggunakan **Express.js**, **Sequelize**, dan **MySQL**.
 
-## Struktur folder
-```
-todo-api/
-├── app.js                  # entry point
+Sistem menggunakan autentikasi berbasis **session** dengan `express-session`, bukan JWT. User yang sudah login dapat melakukan CRUD Todo.
+
+## Fitur
+
+* Register user
+* Login user
+* Logout user
+* Session authentication
+* Menampilkan daftar Todo
+* Menambahkan Todo
+* Mengubah Todo
+* Menghapus Todo
+* Response API dengan format yang konsisten
+
+## Struktur Folder
+
+```text
+PAW-ANTARA-WEEK9-main/
+├── app.js
 ├── config/
-│   └── database.js         # koneksi sequelize
-├── models/
-│   ├── user.model.js
-│   ├── todo.model.js
-│   └── index.js
+│   └── database.js
 ├── controllers/
 │   ├── auth.controller.js
 │   └── todo.controller.js
 ├── middlewares/
-│   └── auth.middleware.js  # cek session login
+│   └── auth.middleware.js
+├── models/
+│   ├── index.js
+│   ├── todo.model.js
+│   └── user.model.js
 ├── routes/
 │   ├── auth.routes.js
 │   └── todo.routes.js
 ├── seeders/
-│   └── seed.js              # data dummy user & todo
-└── utils/
-    └── response.js         # format response konsisten
+│   └── seed.js
+├── utils/
+│   └── response.js
+├── screenshots/
+│   ├── login.png
+│   ├── get-todo.png
+│   ├── create-todo.png
+│   ├── update-todo.png
+│   └── delete-todo.png
+├── .env.example
+├── package.json
+└── README.md
 ```
 
-## Cara install & jalanin
+## Database
 
-1. Bikin database postgres dulu:
+Project menggunakan **MySQL** melalui Laragon.
+
+Buat database terlebih dahulu:
+
 ```sql
 CREATE DATABASE todo_db;
 ```
 
-2. Copy `.env.example` jadi `.env`, terus sesuaikan kredensial DB kamu.
+Konfigurasi `.env`:
 
-3. Install dependency:
+```env
+PORT=3000
+
+DB_HOST=localhost
+DB_PORT=3306
+DB_NAME=todo_db
+DB_USER=root
+DB_PASS=
+
+SESSION_SECRET=ganti-dengan-secret-yang-random
+```
+
+## Instalasi
+
+Install dependency:
+
 ```bash
 npm install
 ```
 
-4. Jalankan server:
+Jika driver MySQL belum tersedia:
+
+```bash
+npm install mysql2
+```
+
+Jalankan server:
+
 ```bash
 npm run dev
 ```
-Tabel `users` dan `todos` bakal otomatis kebuat pas server pertama kali nyala (lewat `sequelize.sync()`).
 
-## Seeder (data dummy)
+Tabel `users` dan `todos` akan dibuat otomatis menggunakan `sequelize.sync()`.
 
-Buat isi database dengan data awal (2 user + beberapa todo), tinggal jalanin:
+## Seeder
+
+Untuk menambahkan data dummy:
+
 ```bash
 npm run seed
 ```
-Ini bakal bikin (atau skip kalo udah ada, aman dijalanin berkali-kali):
-- User `rizki` & `budi`, password sama-sama `password123`
-- Beberapa todo dummy punya masing-masing user
 
-Setelah itu langsung bisa login pake salah satu user di atas buat testing endpoint todo.
+Akun yang dapat digunakan untuk pengujian:
+
+```text
+username: rizki
+password: password123
+```
 
 ## Endpoint
 
 ### Auth
-| Method | Endpoint            | Body                          | Keterangan          |
-|--------|----------------------|--------------------------------|----------------------|
-| POST   | /api/auth/register   | `{ username, password }`      | Daftar user baru     |
-| POST   | /api/auth/login      | `{ username, password }`      | Login, bikin session |
-| POST   | /api/auth/logout     | -                              | Logout               |
 
-### Todo (wajib login / punya session valid)
-| Method | Endpoint         | Body                          | Keterangan            |
-|--------|-------------------|--------------------------------|-------------------------|
-| GET    | /api/todos        | -                               | List semua todo user   |
-| POST   | /api/todos        | `{ title }`                    | Tambah todo baru       |
-| PUT    | /api/todos/:id    | `{ title?, is_done? }`         | Update todo            |
-| DELETE | /api/todos/:id    | -                               | Hapus todo             |
+| Method | Endpoint             | Body                     | Keterangan                |
+| ------ | -------------------- | ------------------------ | ------------------------- |
+| POST   | `/api/auth/register` | `{ username, password }` | Register user baru        |
+| POST   | `/api/auth/login`    | `{ username, password }` | Login dan membuat session |
+| POST   | `/api/auth/logout`   | -                        | Logout                    |
 
-## Format response
-Semua response pake format seragam:
+### Todo
+
+Endpoint Todo hanya dapat digunakan setelah user berhasil login.
+
+| Method | Endpoint         | Body                   | Keterangan                  |
+| ------ | ---------------- | ---------------------- | --------------------------- |
+| GET    | `/api/todos`     | -                      | Menampilkan semua Todo user |
+| POST   | `/api/todos`     | `{ title }`            | Menambahkan Todo            |
+| PUT    | `/api/todos/:id` | `{ title?, is_done? }` | Mengubah Todo               |
+| DELETE | `/api/todos/:id` | -                      | Menghapus Todo              |
+
+## Format Response
+
+Semua response menggunakan format yang konsisten:
+
 ```json
 {
   "code": 200,
   "success": true,
   "message": "...",
-  "data": { }
+  "data": {}
 }
 ```
 
-## Catatan
-- Auth pake `express-session`, session id disimpan di cookie `connect.sid`. Kalo test pake Postman/Insomnia, pastiin cookie di-enable biar session kebawa antar-request.
-- Kalo mau deploy production, ganti session store default (in-memory) ke store yang persist, misal `connect-pg-simple` biar session gak ilang tiap restart server.
+## Hasil Pengujian
+
+Pengujian dilakukan menggunakan **Thunder Client**.
+
+### 1. Login
+
+Endpoint:
+
+```text
+POST http://localhost:3000/api/auth/login
+```
+
+Body:
+
+```json
+{
+  "username": "rizki",
+  "password": "password123"
+}
+```
+
+Hasil:
+
+```text
+200 OK
+Login berhasil
+```
+
+<img width="1600" height="848" alt="WhatsApp Image 2026-08-17 at 19 49 46" src="https://github.com/user-attachments/assets/a855350c-3a6e-47e3-8f32-b78e31c68153" />
+
+
+
+
+### 2. Menampilkan Todo
+
+Endpoint:
+
+```text
+GET http://localhost:3000/api/todos
+```
+
+Hasil:
+
+```text
+200 OK
+Berhasil ambil todo
+```
+
+<img width="1600" height="848" alt="WhatsApp Image 2026-08-17 at 19 49 46" src="https://github.com/user-attachments/assets/51b95c32-dbf7-4dcd-af46-138eb38af6e6" />
+
+
+
+
+### 3. Menambahkan Todo
+
+Endpoint:
+
+```text
+POST http://localhost:3000/api/todos
+```
+
+Body:
+
+```json
+{
+  "title": "Mengerjakan tugas PAW"
+}
+```
+
+Hasil:
+
+```text
+201 Created
+Todo berhasil ditambahkan
+```
+
+<img width="1600" height="851" alt="WhatsApp Image 2026-08-17 at 19 53 03" src="https://github.com/user-attachments/assets/36bddb4b-67a9-4ad2-a0cf-6c41f4694742" />
+
+
+
+
+### 4. Mengubah Todo
+
+Endpoint:
+
+```text
+PUT http://localhost:3000/api/todos/6
+```
+
+Body:
+
+```json
+{
+  "title": "Mengerjakan tugas PAW selesai",
+  "is_done": true
+}
+```
+
+Hasil:
+
+```text
+200 OK
+Todo berhasil diupdate
+```
+
+<img width="1600" height="850" alt="WhatsApp Image 2026-08-17 at 19 54 44" src="https://github.com/user-attachments/assets/af2d13df-4e49-48a1-b4d5-9c4ac737e35c" />
+
+
+
+
+### 5. Menghapus Todo
+
+Endpoint:
+
+```text
+DELETE http://localhost:3000/api/todos/6
+```
+
+Hasil:
+
+```text
+200 OK
+Todo berhasil dihapus
+```
+
+<img width="1919" height="1016" alt="image" src="https://github.com/user-attachments/assets/270948d5-b1ff-4394-96bc-597a8b07e0f1" />
+
+
+
+
+## Kesimpulan
+
+Berdasarkan hasil pengujian menggunakan Thunder Client, fitur utama Todo API berhasil dijalankan dengan baik, yaitu:
+
+* Login berhasil
+* Menampilkan Todo berhasil
+* Menambahkan Todo berhasil
+* Mengubah Todo berhasil
+* Menghapus Todo berhasil
+* Session authentication berjalan dengan baik
+
+Project berhasil dijalankan menggunakan **Express.js, Sequelize, MySQL, dan Laragon**.
